@@ -60,7 +60,8 @@ Repo mein jao: **Settings, phir Secrets and variables, phir Actions, phir New re
 | `IG_TOKEN` | @krushigolakiya0813 ka token (step 2). Whiteboard aur ThinkMath dono isi account se jaate hain |
 | `GH_PAT` | step 4 wala GitHub token |
 
-Har project ka secret name uske `project.json` ke `token_secret` mein likha hota hai.
+Har project ka secret name uske `project.json` ke `token_secret` mein likha hota hai. Naya secret name banao to use `.github/workflows/autopost.yml` ke `env:` mein bhi add karna
+(jaise `NAYA_TOKEN: ${{ secrets.NAYA_TOKEN }}`). Abhi dono projects `IG_TOKEN` use karte hain, to kuch nahi karna.
 
 ### 4. Auto token refresh (`GH_PAT`)
 

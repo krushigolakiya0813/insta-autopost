@@ -34,7 +34,7 @@ jobs:
 
       - name: Post what is due
         env:
-          ALL_SECRETS: ${{ toJSON(secrets) }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
           POST_NOW: ${{ inputs.post_now }}
         run: python3 scripts/autopost.py post
