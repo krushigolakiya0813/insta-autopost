@@ -1,0 +1,58 @@
+name: Instagram autopost
+
+on:
+  schedule:
+    # Every 15 minutes (cron is in UTC; the script handles IST itself).
+    # Private repo? Change to "7,37 * * * *" to stay inside the free minutes.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: only show what would be posted"
+        type: boolean
+        default: true
+      post_now:
+        description: "Post one key right away, e.g. whiteboard-kids/2026-12-05/day-01 (leave empty for the normal schedule)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-autopost
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Post what is due
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          POST_NOW: ${{ inputs.post_now }}
+        run: python3 scripts/autopost.py post
+
+      - name: Save posted state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state
+          if git diff --cached --quiet; then
+            echo "State unchanged."
+            exit 0
+          fi
+          git commit -q -m "autopost: update posted state"
+          for i in 1 2 3; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep 5
+          done
+          echo "::error::Could not push state/posted.json"
+          exit 1

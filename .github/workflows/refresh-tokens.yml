@@ -1,0 +1,25 @@
+name: Refresh Instagram tokens
+
+on:
+  schedule:
+    # Every Monday 03:17 UTC. Instagram tokens last 60 days; refreshing weekly keeps them alive.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Refresh tokens
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: python3 scripts/autopost.py refresh-tokens
