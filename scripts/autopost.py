@@ -37,6 +37,7 @@ STATE_FILE = ROOT / "state" / "posted.json"
 
 API_VERSION = os.environ.get("IG_API_VERSION", "v23.0")
 GRAPH = f"https://graph.instagram.com/{API_VERSION}"
+FB_GRAPH = f"https://graph.facebook.com/{API_VERSION}"
 # A post that is more than this late is reported as missed instead of being posted.
 GRACE = timedelta(hours=float(os.environ.get("GRACE_HOURS", "12")))
 MAX_ATTEMPTS = 3
@@ -376,17 +377,53 @@ def http(method: str, url: str, params: dict | None = None, data=None,
 
 
 class Account:
-    def __init__(self, token: str):
+    def __init__(self, token: str, ig_user_id: str = "", expected_username: str = ""):
         self.token = token
-        me = self.get("me", fields="user_id,username")
-        self.user_id = str(me.get("user_id") or me["id"])
-        self.username = me.get("username", "")
+        if is_facebook_token(token):
+            # Unified login / system-user token: Facebook Graph, needs the IG professional account ID.
+            self.base = FB_GRAPH
+            self.user_id = (ig_user_id or "").strip() or self._find_ig_user(expected_username)
+            info = self.get(self.user_id, fields="id,username")
+            self.username = info.get("username", "")
+        else:
+            # Instagram login token (IGAA...): Instagram Graph.
+            self.base = GRAPH
+            me = self.get("me", fields="user_id,username")
+            self.user_id = str(me.get("user_id") or me["id"])
+            self.username = me.get("username", "")
+
+    def _find_ig_user(self, expected: str) -> str:
+        found = list_ig_accounts(self.token)
+        if expected:
+            found = [a for a in found if a[1].lower() == expected.lower()] or found
+        if len(found) == 1:
+            return found[0][0]
+        names = ", ".join(f"@{u} ({i})" for i, u in found) or "none"
+        raise ApiError(f"could not pick the Instagram account from the token (found: {names}). "
+                       "Set ig_user_id in project.json; 'autopost.py whoami' shows it.")
 
     def get(self, path: str, **params) -> dict:
-        return http("GET", f"{GRAPH}/{path}", params={**params, "access_token": self.token})
+        return http("GET", f"{self.base}/{path}", params={**params, "access_token": self.token})
 
     def post(self, path: str, **data) -> dict:
-        return http("POST", f"{GRAPH}/{path}", data={**data, "access_token": self.token})
+        return http("POST", f"{self.base}/{path}", data={**data, "access_token": self.token})
+
+
+def is_facebook_token(token: str) -> bool:
+    return token.startswith("EAA")
+
+
+def list_ig_accounts(token: str) -> list[tuple[str, str]]:
+    """Instagram professional accounts a Facebook-type token can reach, as (ig_user_id, username)."""
+    found: dict[str, str] = {}
+    res = http("GET", f"{FB_GRAPH}/me/accounts",
+               params={"fields": "name,instagram_business_account{id,username}", "limit": "100",
+                       "access_token": token})
+    for page in res.get("data", []):
+        ig = page.get("instagram_business_account")
+        if ig:
+            found[ig["id"]] = ig.get("username", "")
+    return list(found.items())
 
 
 def norm(text: str | None) -> str:
@@ -606,8 +643,8 @@ def cmd_post(args) -> int:
             problems += 1
             continue
         try:
-            acct = Account(token)
             expected = proj.cfg.get("instagram_username", "").lstrip("@").lower()
+            acct = Account(token, str(proj.cfg.get("ig_user_id", "")), expected)
             if expected and acct.username.lower() != expected:
                 account_problem(f"the token belongs to @{acct.username} but project.json says @{expected}. Not posting.")
                 problems += 1
@@ -678,6 +715,9 @@ def cmd_refresh(args) -> int:
             fail(f"secret {name} not found")
             problems += 1
             continue
+        if is_facebook_token(token):
+            log(f"{name}: system-user token, it does not expire; nothing to refresh")
+            continue
         try:
             res = http("GET", "https://graph.instagram.com/refresh_access_token",
                        params={"grant_type": "ig_refresh_token", "access_token": token})
@@ -707,6 +747,51 @@ def cmd_refresh(args) -> int:
     return 1 if problems else 0
 
 
+def cmd_whoami(args) -> int:
+    token = os.environ.get("IG_TOKEN", "").strip()
+    if not token:
+        fail("set IG_TOKEN first (see README)")
+        return 1
+    try:
+        if is_facebook_token(token):
+            log("Token type: Facebook / system user (EAA...), does not expire")
+            ids = sorted({str(p.cfg["ig_user_id"]) for p in load_projects() if p.cfg.get("ig_user_id")})
+            ok = 0
+            for ig_id in ids:
+                for host in (FB_GRAPH, GRAPH):
+                    try:
+                        info = http("GET", f"{host}/{ig_id}", params={"fields": "id,username",
+                                                                      "access_token": token})
+                        log(f"  @{info.get('username', '?')}  ig_user_id = {ig_id}  (via {host.split('/')[2]})")
+                        ok += 1
+                        break
+                    except ApiError as e:
+                        log(f"  {ig_id} via {host.split('/')[2]}: {e}")
+            if not ok:
+                for ig_id, username in list_ig_accounts(token):
+                    log(f"  @{username}  ig_user_id = {ig_id}  (via Facebook Page)")
+                    ok += 1
+            if not ok:
+                fail("this token cannot read the Instagram account")
+                return 1
+            # Can it list media? Publishing uses the same access.
+            for ig_id in ids:
+                try:
+                    http("GET", f"{FB_GRAPH}/{ig_id}/media", params={"fields": "id", "limit": "1",
+                                                                     "access_token": token})
+                    log(f"  media access OK for {ig_id}")
+                except ApiError as e:
+                    log(f"  media access for {ig_id}: {e}")
+        else:
+            acct = Account(token)
+            log("Token type: Instagram login (IGAA...), expires after 60 days")
+            log(f"  @{acct.username}  ig_user_id = {acct.user_id}")
+    except ApiError as e:
+        fail(str(e))
+        return 1
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Instagram auto-poster")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -727,6 +812,8 @@ def main() -> int:
     po.add_argument("--post-now", help="post this one key right away, ignoring its time")
     po.add_argument("--now", help=argparse.SUPPRESS)
     add("refresh-tokens", cmd_refresh, "refresh the Instagram access tokens")
+    who = sub.add_parser("whoami", help="show which Instagram account a token posts to (reads IG_TOKEN)")
+    who.set_defaults(func=cmd_whoami)
 
     args = ap.parse_args()
     return args.func(args)
