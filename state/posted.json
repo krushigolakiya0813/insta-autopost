@@ -1,6 +1,6 @@
 {
   "whiteboard-kids/2026-12-09/day-01": {
-    "attempts": 1,
+    "attempts": 2,
     "error": "Instagram login failed: HTTP 400: API access blocked. (code 200/5258005)",
     "scheduled": "2026-12-09T08:00:00+05:30",
     "status": "retrying"
