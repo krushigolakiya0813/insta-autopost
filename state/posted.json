@@ -21,7 +21,7 @@
     "status": "posted"
   },
   "brainmath-shorts/2026-12-14/reel-04": {
-    "attempts": 1,
+    "attempts": 2,
     "error": "HTTP 500: An unknown error has occurred. (code 1)",
     "scheduled": "2026-12-14T10:30:00+05:30",
     "status": "retrying"
