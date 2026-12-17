@@ -216,10 +216,11 @@
     "status": "posted"
   },
   "thinkmath/2026-12-17/day-18": {
-    "attempts": 1,
-    "error": "HTTP 400: The media could not be fetched from this URI: https://raw.githubusercontent.com/krushigolakiya0813/insta-autopost/93f5401c630817117291ddee7b885a86dd014dff/projects/thinkmath/Posts/day-18-03.jpg.Please check the limitations section in our development document for more information: https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media#creating (code 9004/2207052)",
+    "media_id": "18112908332357715",
+    "permalink": "https://www.instagram.com/p/DhDbRUqG2LY/",
+    "posted_at": "2026-12-17T14:46:52+00:00",
     "scheduled": "2026-12-17T20:00:00+05:30",
-    "status": "retrying"
+    "status": "posted"
   },
   "thinkmath/2026-12-17/reel-17": {
     "media_id": "18112203137631379",
