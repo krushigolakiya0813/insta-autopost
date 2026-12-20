@@ -145,6 +145,12 @@
     "scheduled": "2026-12-19T13:00:00+05:30",
     "status": "posted"
   },
+  "matchobject/2026-12-20/day-20": {
+    "attempts": 1,
+    "error": "HTTP 400: The media is not ready to be published. Please wait a moment. (code 9007/2207027)",
+    "scheduled": "2026-12-20T13:00:00+05:30",
+    "status": "retrying"
+  },
   "thinkmath/2026-12-09/day-08": {
     "media_id": "17897009388616432",
     "note": "found on Instagram",
