@@ -75,6 +75,10 @@ def warn(msg: str) -> None:
     print(f"::warning::{msg}" if IN_ACTIONS else f"WARNING: {msg}", flush=True)
 
 
+def notice(msg: str) -> None:
+    print(f"::notice::{msg}" if IN_ACTIONS else f"NOTE: {msg}", flush=True)
+
+
 def fail(msg: str) -> None:
     print(f"::error::{msg}" if IN_ACTIONS else f"ERROR: {msg}", flush=True)
 
@@ -416,13 +420,32 @@ def is_facebook_token(token: str) -> bool:
 def list_ig_accounts(token: str) -> list[tuple[str, str]]:
     """Instagram professional accounts a Facebook-type token can reach, as (ig_user_id, username)."""
     found: dict[str, str] = {}
-    res = http("GET", f"{FB_GRAPH}/me/accounts",
-               params={"fields": "name,instagram_business_account{id,username}", "limit": "100",
-                       "access_token": token})
-    for page in res.get("data", []):
-        ig = page.get("instagram_business_account")
-        if ig:
-            found[ig["id"]] = ig.get("username", "")
+    errors: list[str] = []
+    # Accounts linked to a Facebook Page the token can see.
+    try:
+        res = http("GET", f"{FB_GRAPH}/me/accounts",
+                   params={"fields": "name,instagram_business_account{id,username}", "limit": "100",
+                           "access_token": token})
+        for page in res.get("data", []):
+            ig = page.get("instagram_business_account")
+            if ig:
+                found[str(ig["id"])] = ig.get("username", "")
+    except ApiError as e:
+        errors.append(str(e))
+    # Accounts shared with a Unified login (system user) token. These need no Page.
+    for base in dict.fromkeys((FB_GRAPH, "https://graph.facebook.com/v27.0")):
+        try:
+            res = http("GET", f"{base}/me/assigned_instagram_accounts",
+                       params={"fields": "id,username", "limit": "100", "access_token": token})
+        except ApiError as e:
+            errors.append(str(e))
+            continue
+        for ig in res.get("data", []):
+            if ig.get("id"):
+                found[str(ig["id"])] = ig.get("username", "")
+        break
+    if not found and errors:
+        raise ApiError("; ".join(dict.fromkeys(errors)))
     return list(found.items())
 
 
@@ -638,6 +661,8 @@ def cmd_post(args) -> int:
             if dry:
                 for p in due:
                     log(f"WOULD POST (no token here, API not checked): {p.label()}")
+                if IN_ACTIONS:
+                    warn(f"{proj.name}: GitHub secret '{token_name}' not found, so the token was not checked")
                 continue
             account_problem(f"GitHub secret '{token_name}' not found")
             problems += 1
@@ -650,6 +675,8 @@ def cmd_post(args) -> int:
                 problems += 1
                 continue
             existing = recent_posts(acct)
+            if dry or (is_facebook_token(token) and not str(proj.cfg.get("ig_user_id", "")).strip()):
+                notice(f"{proj.name}: the token works for @{acct.username} (ig_user_id {acct.user_id})")
         except ApiError as e:
             account_problem(f"Instagram login failed: {e}")
             problems += 1
