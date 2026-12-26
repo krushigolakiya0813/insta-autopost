@@ -1,0 +1,9 @@
+{
+  "instagram_username": "classicapps.studio",
+  "token_secret": "IG_TOKEN_CLASSICAPPS",
+  "captions_file": "captions.txt",
+  "media_dir": "Posts",
+  "timezone": "Asia/Kolkata",
+  "caption_includes_title": false,
+  "enabled": true
+}
