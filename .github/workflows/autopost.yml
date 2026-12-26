@@ -35,6 +35,7 @@ jobs:
       - name: Post what is due
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_TOKEN_CLASSICAPPS: ${{ secrets.IG_TOKEN_CLASSICAPPS }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
           POST_NOW: ${{ inputs.post_now }}
         run: python3 scripts/autopost.py post

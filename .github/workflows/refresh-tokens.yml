@@ -21,5 +21,6 @@ jobs:
       - name: Refresh tokens
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_TOKEN_CLASSICAPPS: ${{ secrets.IG_TOKEN_CLASSICAPPS }}
           GH_PAT: ${{ secrets.GH_PAT }}
         run: python3 scripts/autopost.py refresh-tokens
