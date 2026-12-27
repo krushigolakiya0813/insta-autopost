@@ -502,10 +502,11 @@
     "status": "posted"
   },
   "thinkmath/2026-12-27/day-28": {
-    "attempts": 2,
-    "error": "the image is not reachable at a public URL (https://raw.githubusercontent.com/krushigolakiya0813/insta-autopost/778f38d02db73ff518121b34ba3229613270043e/projects/thinkmath/Posts/day-28-01.jpg). Is the repo public?",
+    "media_id": "18122885651017943",
+    "permalink": "https://www.instagram.com/p/DhdM7vyo47G/",
+    "posted_at": "2026-12-27T15:01:51+00:00",
     "scheduled": "2026-12-27T20:00:00+05:30",
-    "status": "retrying"
+    "status": "posted"
   },
   "thinkmath/2026-12-27/reel-27": {
     "media_id": "18231309169340209",
