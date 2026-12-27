@@ -124,10 +124,11 @@
     "status": "posted"
   },
   "classic-calc/2026-12-27/day-02": {
-    "attempts": 1,
-    "error": "Instagram login failed: HTTP 400: Unsupported get request. Object with ID '17841454709381565' does not exist, cannot be loaded due to missing permissions, or does not support this operation. Please read the Graph API documentation at https://developers.facebook.com/docs/graph-api (code 100/33)",
+    "media_id": "17913616236672895",
+    "permalink": "https://www.instagram.com/reel/DhdGDjRMI_1/",
+    "posted_at": "2026-12-27T14:02:04+00:00",
     "scheduled": "2026-12-27T19:15:00+05:30",
-    "status": "retrying"
+    "status": "posted"
   },
   "matchobject/2026-12-09/reel-05": {
     "media_id": "18095121914697495",
