@@ -111,10 +111,10 @@
     "status": "posted"
   },
   "brainmath-shorts/2026-12-27/reel-17": {
-    "attempts": 2,
+    "attempts": 3,
     "error": "Instagram login failed: HTTP 400: Error validating access token: Sessions for the user are not allowed because the user is not a confirmed user. (code 190/464): the token has expired or is invalid. Generate a new one and update the GitHub secret.",
     "scheduled": "2026-12-27T10:30:00+05:30",
-    "status": "retrying"
+    "status": "failed"
   },
   "classic-calc/2026-12-26/day-01": {
     "media_id": "17994621918086465",
